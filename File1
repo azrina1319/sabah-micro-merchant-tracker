@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sabah Micro-Merchant Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <div>
+        <h1 data-i18n="title">Sabah Micro-Merchant Tracker</h1>
+        <p data-i18n="subtitle">Daily OPEX, Profit Margin & Payment Channels</p>
+      </div>
+      <div class="header-actions">
+        <button id="langToggle" class="icon-btn" title="Toggle language">EN</button>
+        <button id="themeToggle" class="icon-btn" title="Toggle dark mode">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card form-section">
+      <h2 id="formTitle" data-i18n="logTransaction">Log Transaction</h2>
+      <form id="txForm">
+        <input type="hidden" id="editId">
+        <div class="form-row">
+          <label><span data-i18n="date">Date</span>
+            <input type="date" id="txDate" required>
+          </label>
+          <label><span data-i18n="category">Category</span>
+            <select id="category" required>
+              <option value="SALES" data-i18n="sales">Sales</option>
+              <option value="STOCK" data-i18n="stock">Stock Cost</option>
+              <option value="OPEX" data-i18n="opex">Operating Expense (OPEX)</option>
+              <option value="OTHER" data-i18n="other">Other</option>
+            </select>
+          </label>
+          <label><span data-i18n="channel">Payment Channel</span>
+            <select id="channel" required>
+              <option value="CASH" data-i18n="cash">Cash</option>
+              <option value="QR_EWALLET" data-i18n="qr">QR / E-Wallet</option>
+              <option value="DIGITAL_WALLET" data-i18n="digital">Digital Wallet</option>
+            </select>
+          </label>
+        </div>
+        <label><span data-i18n="description">Description</span>
+          <input type="text" id="description" data-i18n-placeholder="descPlaceholder" placeholder="e.g. Waffle ingredients, DuitNow QR sales" required>
+        </label>
+        <label><span data-i18n="amount">Amount (MYR)</span>
+          <input type="number" id="amount" step="0.01" min="0" required>
+        </label>
+        <div class="form-actions">
+          <button type="submit" id="submitBtn" data-i18n="addTransaction">Add Transaction</button>
+          <button type="button" id="cancelEdit" class="secondary" style="display:none" data-i18n="cancel">Cancel</button>
+        </div>
+      </form>
+
+      <div class="goal-section">
+        <label><span data-i18n="dailyGoal">Daily Net Profit Goal (MYR)</span>
+          <input type="number" id="profitGoal" step="1" min="0" placeholder="e.g. 100">
+        </label>
+        <button type="button" id="saveGoal" class="secondary" data-i18n="saveGoal">Save Goal</button>
+      </div>
+
+      <div class="button-row">
+        <button id="loadSample" class="secondary" data-i18n="loadSample">Load Sample Data</button>
+        <button id="importCSV" class="secondary" data-i18n="importCSV">Import CSV</button>
+        <input type="file" id="csvFile" accept=".csv" style="display:none">
+        <button id="exportCSV" class="secondary" data-i18n="exportCSV">Export CSV</button>
+        <button id="exportJSON" class="secondary" data-i18n="exportJSON">Export JSON</button>
+        <button id="clearAll" class="danger" data-i18n="clearAll">Clear All</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="weeklySummary">Weekly Summary</h2>
+      <div id="weeklySummary"></div>
+    </section>
+
+    <section class="card">
+      <h2 data-i18n="dailySummary">Daily Summary & Alerts</h2>
+      <div id="dailySummary"></div>
+    </section>
+
+    <div class="charts-grid">
+      <section class="card">
+        <h2 data-i18n="channelChart">Payment Channels (Sales)</h2>
+        <canvas id="channelChart" height="180"></canvas>
+      </section>
+      <section class="card">
+        <h2 data-i18n="trendChart">Daily Net Cash Flow</h2>
+        <canvas id="trendChart" height="180"></canvas>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2 data-i18n="recentTx">Recent Transactions</h2>
+      <div id="txList"></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
