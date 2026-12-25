@@ -1,0 +1,145 @@
+const STORAGE_KEY = 'sabah_merchant_tx';
+
+let transactions = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+let channelChart = null;
+
+const form = document.getElementById('txForm');
+const txDate = document.getElementById('txDate');
+const category = document.getElementById('category');
+const channel = document.getElementById('channel');
+const description = document.getElementById('description');
+const amount = document.getElementById('amount');
+const dailySummary = document.getElementById('dailySummary');
+const txList = document.getElementById('txList');
+const loadSampleBtn = document.getElementById('loadSample');
+const clearAllBtn = document.getElementById('clearAll');
+
+// Set today as default
+txDate.valueAsDate = new Date();
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+}
+
+function render() {
+  renderDailySummary();
+  renderTransactionList();
+  renderChannelChart();
+}
+
+function renderDailySummary() {
+  const byDate = {};
+  transactions.forEach(tx => {
+    if (!byDate[tx.date]) byDate[tx.date] = { sales: 0, stock: 0, opex: 0 };
+    if (tx.category === 'SALES') byDate[tx.date].sales += tx.amount;
+    if (tx.category === 'STOCK') byDate[tx.date].stock += tx.amount;
+    if (tx.category === 'OPEX') byDate[tx.date].opex += tx.amount;
+  });
+
+  const dates = Object.keys(byDate).sort().reverse();
+  if (dates.length === 0) {
+    dailySummary.innerHTML = '<p>No transactions yet. Add some above or load sample data.</p>';
+    return;
+  }
+
+  let html = '';
+  dates.forEach(date => {
+    const d = byDate[date];
+    const net = d.sales - d.stock - d.opex;
+    const margin = d.sales > 0 ? ((net / d.sales) * 100).toFixed(1) : 0;
+    const alert = (d.stock + d.opex) > 0.6 * d.sales;
+
+    html += `
+      <div class="summary-grid" style="margin-bottom:1rem">
+        <div class="stat"><div class="label">${date}</div><div class="value">Sales</div><div>RM ${d.sales.toFixed(2)}</div></div>
+        <div class="stat"><div class="label">Stock</div><div class="value">RM ${d.stock.toFixed(2)}</div></div>
+        <div class="stat"><div class="label">OPEX</div><div class="value">RM ${d.opex.toFixed(2)}</div></div>
+        <div class="stat"><div class="label">Net Cash</div><div class="value">RM ${net.toFixed(2)}</div></div>
+        <div class="stat \( {alert ? 'alert' : ''}"><div class="label">Margin</div><div class="value"> \){margin}%</div><div>${alert ? 'High Cost' : 'Healthy'}</div></div>
+      </div>
+    `;
+  });
+  dailySummary.innerHTML = html;
+}
+
+function renderTransactionList() {
+  const sorted = [...transactions].sort((a,b) => b.date.localeCompare(a.date) || b.id - a.id);
+  if (sorted.length === 0) {
+    txList.innerHTML = '<p>No transactions.</p>';
+    return;
+  }
+  txList.innerHTML = sorted.slice(0, 20).map(tx => `
+    <div class="tx-item">
+      <span>${tx.date}</span>
+      <span class="badge \( {tx.category}"> \){tx.category}</span>
+      <span>\( {tx.description} <small>( \){tx.channel})</small></span>
+      <span style="text-align:right;font-weight:600">RM ${tx.amount.toFixed(2)}</span>
+    </div>
+  `).join('');
+}
+
+function renderChannelChart() {
+  const sales = transactions.filter(t => t.category === 'SALES');
+  const channels = { CASH: 0, QR_EWALLET: 0, DIGITAL_WALLET: 0 };
+  sales.forEach(t => channels[t.channel] = (channels[t.channel] || 0) + t.amount);
+
+  const ctx = document.getElementById('channelChart');
+  if (channelChart) channelChart.destroy();
+
+  channelChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Cash', 'QR / E-Wallet', 'Digital Wallet'],
+      datasets: [{
+        data: [channels.CASH, channels.QR_EWALLET, channels.DIGITAL_WALLET],
+        backgroundColor: ['#0f766e', '#f59e0b', '#3b82f6']
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const tx = {
+    id: Date.now(),
+    date: txDate.value,
+    category: category.value,
+    channel: channel.value,
+    description: description.value.trim(),
+    amount: parseFloat(amount.value)
+  };
+  transactions.push(tx);
+  save();
+  render();
+  form.reset();
+  txDate.valueAsDate = new Date();
+});
+
+loadSampleBtn.addEventListener('click', () => {
+  const sample = [
+    {id:1001,date:'2026-11-18',category:'STOCK',channel:'CASH',description:'Tepung, gula, coklat & bahan waffle',amount:85.0},
+    {id:1002,date:'2026-11-18',category:'OPEX',channel:'QR_EWALLET',description:'Gas memasak & pembungkus kertas',amount:32.5},
+    {id:1003,date:'2026-11-18',category:'SALES',channel:'CASH',description:'Jualan tunai gerai depan rumah',amount:145.0},
+    {id:1004,date:'2026-11-18',category:'SALES',channel:'QR_EWALLET',description:'Jualan DuitNow QR',amount:110.0},
+    {id:1005,date:'2026-11-18',category:'SALES',channel:'DIGITAL_WALLET',description:'Penyelesaian dompet digital',amount:45.0},
+    {id:1006,date:'2026-11-19',category:'STOCK',channel:'QR_EWALLET',description:'Tambah stok topping & minuman',amount:60.0},
+    {id:1007,date:'2026-11-19',category:'OPEX',channel:'CASH',description:'Ais batu & elektrik harian',amount:18.0},
+    {id:1008,date:'2026-11-19',category:'SALES',channel:'CASH',description:'Jualan tunai petang',amount:160.0},
+    {id:1009,date:'2026-11-19',category:'SALES',channel:'QR_EWALLET',description:'Jualan DuitNow QR',amount:135.0},
+    {id:1010,date:'2026-11-19',category:'SALES',channel:'DIGITAL_WALLET',description:'Penyelesaian dompet digital',amount:50.0}
+  ];
+  transactions = sample;
+  save();
+  render();
+});
+
+clearAllBtn.addEventListener('click', () => {
+  if (confirm('Clear all transactions? This cannot be undone.')) {
+    transactions = [];
+    save();
+    render();
+  }
+});
+
+render();
